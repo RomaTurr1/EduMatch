@@ -2,6 +2,7 @@ import { ArrowRight, Calendar, Check, Clock3, Copy, Edit3, FileUp, Link, LogOut,
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { TagSelect } from "../components/TagSelect";
+import { SmartTeamBuilderPanel } from "../components/SmartTeamBuilderPanel";
 import { SKILL_OPTIONS, TECH_STACK_OPTIONS } from "../constants/skillOptions";
 import { useSocket } from "../hooks/useSocket";
 import { api, apiFormData } from "../services/api";
@@ -11,9 +12,10 @@ type Props = {
   projectId: string;
   user: User;
   onClose: () => void;
+  onOpenUserProfile?: (userId: string) => void;
 };
 
-export function ProjectDetailPage({ projectId, user, onClose }: Props) {
+export function ProjectDetailPage({ projectId, user, onClose, onOpenUserProfile }: Props) {
   const socket = useSocket();
   const [project, setProject] = useState<Project | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -498,6 +500,7 @@ export function ProjectDetailPage({ projectId, user, onClose }: Props) {
         </div>
       </header>
       {actionError && <p className="error project-error">{actionError}</p>}
+      <SmartTeamBuilderPanel project={project} user={user} onProjectUpdated={loadProject} onOpenUserProfile={onOpenUserProfile} />
       {isOwner && isEditing && (
         <form
           className="inline-form"

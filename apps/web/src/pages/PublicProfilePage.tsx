@@ -1,5 +1,6 @@
 import { ArrowLeft, BriefcaseBusiness, FolderKanban, GraduationCap, Mail, MapPin, Star, UserRound, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ExtendedProfileSection } from "../components/ExtendedProfileSection";
 import { api } from "../services/api";
 import type { ProfileProject, User } from "../types/api";
 
@@ -92,6 +93,7 @@ export function PublicProfilePage({ userId, returnProjectId, onBackToProject, on
           )}
         </aside>
       </div>
+      <ExtendedProfileSection userId={userId} />
       <section className="public-profile-projects">
         <div className="section-title compact-title">
           <h2>My projects</h2>

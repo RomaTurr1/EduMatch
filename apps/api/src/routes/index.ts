@@ -5,6 +5,7 @@ import { profileRouter } from "./profile.routes.js";
 import { projectsRouter } from "./projects.routes.js";
 import { teammatesRouter } from "./teammates.routes.js";
 import { notificationsRouter } from "./notifications.routes.js";
+import { teamBuilderRouter } from "./teamBuilder.routes.js";
 
 export const apiRouter = Router();
 
@@ -15,3 +16,4 @@ apiRouter.use("/projects", projectsRouter);
 apiRouter.use("/teammates", teammatesRouter);
 apiRouter.use("/dashboard", dashboardRouter);
 apiRouter.use("/notifications", notificationsRouter);
+apiRouter.use("/", teamBuilderRouter);

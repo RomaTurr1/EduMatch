@@ -1,6 +1,7 @@
 import { ArrowRight, FolderKanban, Send, Sparkles, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ProjectCard } from "../components/ProjectCard";
+import { RoleInvitesBanner } from "../components/RoleInvitesBanner";
 import { api } from "../services/api";
 import type { Application, Project, User } from "../types/api";
 
@@ -66,6 +67,11 @@ export function DashboardPage({ user, onOpenProject }: Props) {
           </button>
         )}
       </header>
+      <RoleInvitesBanner
+        onAccepted={() => {
+          api<Dashboard>("/dashboard").then(setDashboard).catch(console.error);
+        }}
+      />
 
       <div className="dashboard-layout">
         <main className="dashboard-main">
