@@ -90,6 +90,7 @@ export function ProfilePage({ user, onUpdate }: Props) {
           <button type="button"><Bell size={17} />Notifications</button>
         </nav>
       </aside>
+      <div className="profile-main-column">
       <form
         className="profile-form"
         onSubmit={(event) => {
@@ -165,6 +166,7 @@ export function ProfilePage({ user, onUpdate }: Props) {
         {saveMessage && <p className="success-text">{saveMessage}</p>}
       </form>
       <ExtendedProfileSection userId={user.id} editable />
+      </div>
     </section>
   );
 }
