@@ -65,6 +65,7 @@ async function loadCandidatesPool(excludeUserIds: Set<string>, excludeProjectId:
 
   return users.map((u) => ({
     id: u.id,
+    email: u.email,
     name: u.name,
     realName: u.realName,
     hoursPerWeek: u.availability?.hoursPerWeek ?? 10,
@@ -135,6 +136,7 @@ export const getRoleCandidates = asyncHandler(async (req, res) => {
     const existingInvite = inviteByUserId.get(item.userId);
     return {
       userId: item.userId,
+      email: item.user.email ?? "",
       name: item.user.name ?? "",
       realName: item.user.realName ?? null,
       hoursPerWeek: item.user.hoursPerWeek,

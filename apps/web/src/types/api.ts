@@ -97,6 +97,7 @@ export type ProjectRole = {
 
 export type CandidateScore = {
   userId: string;
+  email?: string;
   name: string;
   realName?: string | null;
   hoursPerWeek: number;

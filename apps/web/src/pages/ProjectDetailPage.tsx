@@ -12,9 +12,10 @@ type Props = {
   projectId: string;
   user: User;
   onClose: () => void;
+  onOpenUserProfile?: (userId: string) => void;
 };
 
-export function ProjectDetailPage({ projectId, user, onClose }: Props) {
+export function ProjectDetailPage({ projectId, user, onClose, onOpenUserProfile }: Props) {
   const socket = useSocket();
   const [project, setProject] = useState<Project | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -499,7 +500,7 @@ export function ProjectDetailPage({ projectId, user, onClose }: Props) {
         </div>
       </header>
       {actionError && <p className="error project-error">{actionError}</p>}
-      <SmartTeamBuilderPanel project={project} user={user} onProjectUpdated={loadProject} />
+      <SmartTeamBuilderPanel project={project} user={user} onProjectUpdated={loadProject} onOpenUserProfile={onOpenUserProfile} />
       {isOwner && isEditing && (
         <form
           className="inline-form"

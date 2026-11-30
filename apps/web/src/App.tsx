@@ -110,7 +110,7 @@ export function App() {
       {view === "teammates" && <TeammatesPage user={user} onOpenUserProfile={openUserProfile} />}
       {view === "profile" && <ProfilePage user={user} onUpdate={setUser} />}
       {view === "public-profile" && profileUserId && <PublicProfilePage userId={profileUserId} returnProjectId={returnProjectId} onBackToProject={() => returnProjectId && openProjectById(returnProjectId)} onOpenProject={openProjectById} />}
-      {view === "project-detail" && projectId && <ProjectDetailPage projectId={projectId} user={user} onClose={closeProjectDetail} />}
+      {view === "project-detail" && projectId && <ProjectDetailPage projectId={projectId} user={user} onClose={closeProjectDetail} onOpenUserProfile={(uid) => openUserProfile(uid, projectId)} />}
     </Shell>
   );
 }

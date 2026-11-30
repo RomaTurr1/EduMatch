@@ -31,6 +31,7 @@ export interface CandidateSkillInput {
 
 export interface CandidateInput {
   id: string;
+  email?: string;
   name?: string;
   realName?: string | null;
   hoursPerWeek: number;

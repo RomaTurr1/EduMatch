@@ -13,11 +13,12 @@ type Props = {
   project: Project;
   user: User;
   onProjectUpdated: () => Promise<void>;
+  onOpenUserProfile?: (userId: string) => void;
 };
 
 type Tab = "matching" | "teams" | "peer-review";
 
-export function SmartTeamBuilderPanel({ project, user, onProjectUpdated }: Props) {
+export function SmartTeamBuilderPanel({ project, user, onProjectUpdated, onOpenUserProfile }: Props) {
   const roles = project.roles ?? [];
   const isOwner = project.owner.id === user.id;
   const isMember = project.members.some((m) => m.user.id === user.id);
@@ -302,9 +303,17 @@ export function SmartTeamBuilderPanel({ project, user, onProjectUpdated }: Props
                 <article key={c.userId} className="stb-candidate-card">
                   <div className="stb-candidate-top">
                     <div>
-                      <strong>{c.realName || c.name}</strong>
+                      <button
+                        type="button"
+                        className="stb-user-link"
+                        onClick={() => onOpenUserProfile?.(c.userId)}
+                        title="Открыть профиль студента"
+                      >
+                        <strong>{c.realName || c.name}</strong>
+                      </button>
                       <small>
-                        @{c.name} · {c.hoursPerWeek} ч/нед · рейтинг{" "}
+                        {c.email ? `${c.email} · ` : `@${c.name} · `}
+                        {c.hoursPerWeek} ч/нед · рейтинг{" "}
                         {c.avgPeerScore ? `${c.avgPeerScore.toFixed(1)}/5` : "новичок"}
                       </small>
                     </div>
@@ -402,7 +411,14 @@ export function SmartTeamBuilderPanel({ project, user, onProjectUpdated }: Props
                     {variant.members.map((m) => (
                       <div key={m.roleId} className="stb-variant-member">
                         <span>{m.roleTitle}</span>
-                        <strong>{m.realName || m.name || m.userId}</strong>
+                        <button
+                          type="button"
+                          className="stb-user-link"
+                          onClick={() => onOpenUserProfile?.(m.userId)}
+                          title="Открыть профиль студента"
+                        >
+                          <strong>{m.realName || m.name || m.userId}</strong>
+                        </button>
                         <em>{m.score}%</em>
                       </div>
                     ))}
@@ -450,7 +466,14 @@ export function SmartTeamBuilderPanel({ project, user, onProjectUpdated }: Props
                   return (
                     <article key={tm.userId} className="stb-review-card">
                       <div className="stb-review-head">
-                        <strong>{tm.user.realName || tm.user.name}</strong>
+                        <button
+                          type="button"
+                          className="stb-user-link"
+                          onClick={() => onOpenUserProfile?.(tm.userId)}
+                          title="Открыть профиль студента"
+                        >
+                          <strong>{tm.user.realName || tm.user.name}</strong>
+                        </button>
                         <span>{tm.role}</span>
                       </div>
                       {tm.alreadyReviewed ? (
