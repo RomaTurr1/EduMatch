@@ -10,5 +10,6 @@ export const publicUserSelect = {
   university: true,
   avatarUrl: true,
   skills: true,
-  rating: true
+  rating: true,
+  avgPeerScore: true
 } as const;

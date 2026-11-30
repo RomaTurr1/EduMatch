@@ -13,6 +13,7 @@ export function toPublicUser(user: User) {
     university: user.university,
     avatarUrl: user.avatarUrl,
     skills: user.skills,
-    rating: user.rating
+    rating: user.rating,
+    avgPeerScore: user.avgPeerScore
   };
 }

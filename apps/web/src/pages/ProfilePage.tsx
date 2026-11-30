@@ -1,5 +1,6 @@
 import { Bell, GraduationCap, Palette, Pencil, Save, Settings, UserRound } from "lucide-react";
 import { useState, type ChangeEvent } from "react";
+import { ExtendedProfileSection } from "../components/ExtendedProfileSection";
 import { TagSelect } from "../components/TagSelect";
 import { CHARACTERISTIC_OPTIONS } from "../constants/skillOptions";
 import { api, apiFormData } from "../services/api";
@@ -163,6 +164,7 @@ export function ProfilePage({ user, onUpdate }: Props) {
         {saveError && <p className="error">{saveError}</p>}
         {saveMessage && <p className="success-text">{saveMessage}</p>}
       </form>
+      <ExtendedProfileSection userId={user.id} editable />
     </section>
   );
 }

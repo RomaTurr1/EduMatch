@@ -5,6 +5,18 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { publicUserSelect } from "../utils/selects.js";
 import { pickSafeExtension, readSingleFileUpload, saveUploadedFile } from "../utils/upload.js";
 
+const roleRequirementInputSchema = z.object({
+  skillId: z.string().min(1),
+  minLevel: z.number().int().min(1).max(5).default(3),
+  weight: z.number().int().min(1).max(3).default(2)
+});
+
+const projectRoleInputSchema = z.object({
+  title: z.string().trim().min(1),
+  hoursPerWeek: z.number().int().min(1).max(60),
+  requirements: z.array(roleRequirementInputSchema).default([])
+});
+
 const projectSchema = z.object({
   title: z.string().min(3),
   description: z.string().min(10),
@@ -14,7 +26,8 @@ const projectSchema = z.object({
   isOpenToJoin: z.boolean().optional(),
   deadlineAt: z.string().nullable().optional(),
   startedAt: z.string().nullable().optional(),
-  completedAt: z.string().nullable().optional()
+  completedAt: z.string().nullable().optional(),
+  roles: z.array(projectRoleInputSchema).optional()
 });
 
 const projectUpdateSchema = projectSchema.partial().extend({
@@ -59,6 +72,13 @@ function projectInclude() {
     owner: { select: publicUserSelect },
     members: { include: { user: { select: publicUserSelect } } },
     applications: { include: { user: { select: publicUserSelect } }, orderBy: { updatedAt: "desc" as const } },
+    roles: {
+      include: {
+        requirements: { include: { skill: true } },
+        invites: { include: { user: { select: publicUserSelect } }, orderBy: { createdAt: "desc" as const } },
+        members: { select: { id: true, userId: true } }
+      }
+    },
     files: {
       where: { isPinned: true },
       include: { uploader: { select: publicUserSelect } },
@@ -107,8 +127,9 @@ function nullableDate(value: string | null | undefined) {
 }
 
 function projectData(input: z.infer<typeof projectUpdateSchema>) {
+  const { roles: _roles, ...rest } = input;
   return {
-    ...input,
+    ...rest,
     deadlineAt: nullableDate(input.deadlineAt),
     startedAt: nullableDate(input.startedAt),
     completedAt: nullableDate(input.completedAt)
@@ -189,7 +210,24 @@ export const createProject = asyncHandler(async (req, res) => {
         ...projectCreateData(input),
         inviteCode: inviteCode(),
         ownerId: req.user!.userId,
-        members: { create: { userId: req.user!.userId, role: "owner" } }
+        members: { create: { userId: req.user!.userId, role: "owner" } },
+        roles: input.roles?.length
+          ? {
+              create: input.roles.map((r) => ({
+                title: r.title,
+                hoursPerWeek: r.hoursPerWeek,
+                requirements: r.requirements.length
+                  ? {
+                      create: r.requirements.map((reqItem) => ({
+                        skillId: reqItem.skillId,
+                        minLevel: reqItem.minLevel,
+                        weight: reqItem.weight
+                      }))
+                    }
+                  : undefined
+              }))
+            }
+          : undefined
       },
       include: projectInclude()
     });
