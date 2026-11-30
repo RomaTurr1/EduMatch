@@ -51,9 +51,9 @@
 Убедитесь, что PostgreSQL (и Redis, если нужен для основного приложения) запущен и `DATABASE_URL` в `apps/api/.env` указывает на вашу БД:
 
 ```bash
+docker compose up -d
 npm run prisma:generate
-npx prisma migrate deploy --workspace @edumatch/api
-# или: npx prisma db push --workspace @edumatch/api
+npm --workspace @edumatch/api exec prisma db push
 npm run seed
 ```
 
