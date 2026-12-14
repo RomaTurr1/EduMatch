@@ -12,7 +12,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "seed": "tsx prisma/seed.ts",
-    "test": "tsx --test src/matching/*.test.ts"
+    "test": "tsx --test src/matching/*.test.ts src/telegram/*.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

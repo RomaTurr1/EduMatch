@@ -1,6 +1,7 @@
 import { Bell, GraduationCap, Palette, Pencil, Save, Settings, UserRound } from "lucide-react";
 import { useState, type ChangeEvent } from "react";
 import { ExtendedProfileSection } from "../components/ExtendedProfileSection";
+import { TelegramLinkCard } from "../components/TelegramLinkCard";
 import { TagSelect } from "../components/TagSelect";
 import { CHARACTERISTIC_OPTIONS } from "../constants/skillOptions";
 import { api, apiFormData } from "../services/api";
@@ -166,6 +167,7 @@ export function ProfilePage({ user, onUpdate }: Props) {
         {saveMessage && <p className="success-text">{saveMessage}</p>}
       </form>
       <ExtendedProfileSection userId={user.id} editable />
+      <TelegramLinkCard />
       </div>
     </section>
   );

@@ -5,6 +5,7 @@ import {
   bulkInviteTeam,
   completeProject,
   createRoleInvite,
+  declineInvite,
   getExtendedUserProfile,
   getProjectPeerReviews,
   getProjectTeamVariants,
@@ -22,6 +23,7 @@ teamBuilderRouter.get("/roles/:id/candidates", requireAuth, getRoleCandidates);
 teamBuilderRouter.post("/roles/:id/invites", requireAuth, createRoleInvite);
 teamBuilderRouter.get("/invites/my", requireAuth, listMyRoleInvites);
 teamBuilderRouter.post("/invites/:id/accept", requireAuth, acceptInvite);
+teamBuilderRouter.post("/invites/:id/decline", requireAuth, declineInvite);
 teamBuilderRouter.get("/projects/:id/team-variants", requireAuth, getProjectTeamVariants);
 teamBuilderRouter.post("/projects/:id/invites/bulk", requireAuth, bulkInviteTeam);
 teamBuilderRouter.post("/projects/:id/complete", requireAuth, completeProject);

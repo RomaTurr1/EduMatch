@@ -4,6 +4,13 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { publicUserSelect } from "../utils/selects.js";
 import { rankCandidatesForRole, type CandidateInput, type RoleInput } from "../matching/scoreCandidate.js";
 import { buildTeams } from "../matching/buildTeams.js";
+import {
+  InviteActionError,
+  acceptInviteInDb,
+  declineInviteInDb,
+  notifyCandidateAboutInvite,
+  notifyOwnerAboutInviteResponse
+} from "../telegram/inviteService.js";
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -267,6 +274,10 @@ export const createRoleInvite = asyncHandler(async (req, res) => {
     }
   });
 
+  if (input.direction === "invite") {
+    void notifyCandidateAboutInvite(invite.id);
+  }
+
   return res.status(201).json({ invite });
 });
 
@@ -314,6 +325,7 @@ export const bulkInviteTeam = asyncHandler(async (req, res) => {
       }
     });
     createdInvites.push(invite);
+    void notifyCandidateAboutInvite(invite.id);
   }
 
   return res.status(201).json({ invites: createdInvites, count: createdInvites.length });
@@ -342,75 +354,29 @@ export const listMyRoleInvites = asyncHandler(async (req, res) => {
 });
 
 export const acceptInvite = asyncHandler(async (req, res) => {
-  const invite = await prisma.invite.findUnique({
-    where: { id: req.params.id },
-    include: {
-      role: { include: { project: true } }
+  try {
+    const result = await acceptInviteInDb(req.params.id, req.user!.userId);
+    void notifyOwnerAboutInviteResponse(req.params.id, "accepted");
+    return res.json({ accepted: result.accepted, member: result.member });
+  } catch (err) {
+    if (err instanceof InviteActionError) {
+      return res.status(err.statusCode).json({ message: err.message });
     }
-  });
-
-  if (!invite) {
-    return res.status(404).json({ message: "Invite not found" });
+    throw err;
   }
-  if (invite.status !== "PENDING") {
-    return res.status(409).json({ message: `Invite is already ${invite.status}` });
+});
+
+export const declineInvite = asyncHandler(async (req, res) => {
+  try {
+    const result = await declineInviteInDb(req.params.id, req.user!.userId);
+    void notifyOwnerAboutInviteResponse(req.params.id, "declined");
+    return res.json({ declined: result.declined });
+  } catch (err) {
+    if (err instanceof InviteActionError) {
+      return res.status(err.statusCode).json({ message: err.message });
+    }
+    throw err;
   }
-
-  const currentUserId = req.user!.userId;
-  if (invite.direction === "invite" && invite.userId !== currentUserId) {
-    return res.status(403).json({ message: "You can only accept your own invitation" });
-  }
-  if (invite.direction === "apply" && invite.role.project.ownerId !== currentUserId) {
-    return res.status(403).json({ message: "Only project owner can accept applications" });
-  }
-
-  const result = await prisma.$transaction(async (tx) => {
-    const accepted = await tx.invite.update({
-      where: { id: invite.id },
-      data: { status: "ACCEPTED" }
-    });
-
-    await tx.invite.updateMany({
-      where: {
-        roleId: invite.roleId,
-        id: { not: invite.id },
-        status: "PENDING"
-      },
-      data: { status: "CLOSED" }
-    });
-
-    const member = await tx.projectMember.upsert({
-      where: {
-        projectId_userId: {
-          projectId: invite.role.projectId,
-          userId: invite.userId
-        }
-      },
-      update: {
-        role: invite.role.title,
-        roleId: invite.roleId
-      },
-      create: {
-        projectId: invite.role.projectId,
-        userId: invite.userId,
-        role: invite.role.title,
-        roleId: invite.roleId
-      }
-    });
-
-    await tx.projectHistory.create({
-      data: {
-        projectId: invite.role.projectId,
-        userId: currentUserId,
-        action: "role_filled",
-        message: `Role "${invite.role.title}" was filled`
-      }
-    });
-
-    return { accepted, member };
-  });
-
-  return res.json(result);
 });
 
 export const completeProject = asyncHandler(async (req, res) => {

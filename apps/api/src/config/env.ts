@@ -11,7 +11,10 @@ const envSchema = z.object({
   ACCESS_TOKEN_TTL: z.string().default("15m"),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
   PORT: z.coerce.number().int().positive().default(4000),
-  WEB_ORIGIN: z.string().url().default("http://localhost:5173")
+  WEB_ORIGIN: z.string().url().default("http://localhost:5173"),
+  TELEGRAM_BOT_TOKEN: z.string().optional().default(""),
+  TELEGRAM_BOT_USERNAME: z.string().optional().default(""),
+  TELEGRAM_REMINDER_INTERVAL_MS: z.coerce.number().int().positive().default(15 * 60 * 1000)
 });
 
 export const env = envSchema.parse(process.env);

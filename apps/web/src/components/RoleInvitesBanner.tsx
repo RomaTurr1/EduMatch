@@ -1,4 +1,4 @@
-import { Check, Sparkles } from "lucide-react";
+import { Check, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
 import type { RoleInvite } from "../types/api";
@@ -33,6 +33,11 @@ export function RoleInvitesBanner({ onAccepted }: Props) {
     }
   }
 
+  async function decline(invite: RoleInvite) {
+    await api(`/invites/${invite.id}/decline`, { method: "POST" });
+    await loadInvites();
+  }
+
   return (
     <section className="stb-invites-banner">
       <div className="stb-invites-banner-title">
@@ -46,9 +51,14 @@ export function RoleInvitesBanner({ onAccepted }: Props) {
               Проект <strong>{inv.role?.project?.title}</strong> — роль{" "}
               <strong>{inv.role?.title}</strong> ({inv.role?.hoursPerWeek} ч/нед)
             </span>
-            <button type="button" className="primary compact" onClick={() => void accept(inv)}>
-              <Check size={14} /> Принять
-            </button>
+            <div style={{ display: "flex", gap: "0.4rem" }}>
+              <button type="button" className="primary compact" onClick={() => void accept(inv)}>
+                <Check size={14} /> Принять
+              </button>
+              <button type="button" className="secondary compact" onClick={() => void decline(inv)}>
+                <X size={14} /> Отклонить
+              </button>
+            </div>
           </div>
         ))}
       </div>

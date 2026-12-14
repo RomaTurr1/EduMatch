@@ -37,6 +37,11 @@ model User {
   skills       String[]      @default([])
   rating       Float         @default(0)
   avgPeerScore Float?
+  telegramChatId               String?   @unique
+  telegramUsername             String?
+  telegramNotificationsEnabled Boolean   @default(true)
+  telegramLinkCode             String?   @unique
+  telegramLinkCodeExpiresAt    DateTime?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   ownedProjects Project[]     @relation("ProjectOwner")
@@ -53,6 +58,7 @@ model User {
   invites      Invite[]
   authoredPeerReviews PeerReview[] @relation("PeerReviewAuthor")
   receivedPeerReviews PeerReview[] @relation("PeerReviewTarget")
+  deadlineReminders   DeadlineReminder[]
 }
 
 model Project {
@@ -74,6 +80,7 @@ model Project {
   notifications  Notification[]
   roles          ProjectRole[]
   peerReviews    PeerReview[]
+  deadlineReminders DeadlineReminder[]
   deadlineAt     DateTime?
   startedAt      DateTime?
   completedAt    DateTime?
@@ -277,4 +284,17 @@ model PeerReview {
   @@unique([projectId, authorId, targetId])
   @@index([projectId])
   @@index([targetId])
+}
+
+model DeadlineReminder {
+  id        String   @id @default(cuid())
+  projectId String
+  userId    String
+  windowKey String
+  sentAt    DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId, windowKey])
+  @@index([userId])
 }
