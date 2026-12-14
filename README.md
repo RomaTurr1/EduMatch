@@ -127,25 +127,47 @@ docs/       Материалы и скриншоты
 - `ProjectFile` — файлы проекта и чата.
 - `Notification` — уведомления о заявках и действиях.
 
+## Переменные окружения
+
+| Переменная | Назначение |
+| --- | --- |
+| `DATABASE_URL` | Строка подключения PostgreSQL |
+| `REDIS_URL` | Строка подключения Redis |
+| `JWT_ACCESS_SECRET` | Секрет подписи access JWT |
+| `JWT_REFRESH_SECRET` | Секрет подписи refresh JWT |
+| `PORT` | Порт backend-сервера (по умолчанию `4000`) |
+| `WEB_ORIGIN` | URL фронтенда для CORS |
+| `VITE_API_URL` | URL API для фронтенда |
+| `VITE_SOCKET_URL` | URL Socket.IO для фронтенда |
+| `TELEGRAM_BOT_TOKEN` | Токен Telegram-бота от `@BotFather` (хранится только в `.env`) |
+| `TELEGRAM_BOT_USERNAME` | Username бота без `@` (для генерации deep-link) |
+| `TELEGRAM_REMINDER_INTERVAL_MS` | Интервал проверки напоминаний и повторов (по умолчанию `900000`) |
+
 ## Основные API
 
-```text
-POST   /api/auth/signup
-POST   /api/auth/signin
-POST   /api/auth/refresh
-GET    /api/profile/me
-PATCH  /api/profile/me
-GET    /api/dashboard
-GET    /api/projects
-POST   /api/projects
-GET    /api/projects/:id
-PATCH  /api/projects/:id
-POST   /api/projects/invite/:code
-POST   /api/projects/:id/applications
-PATCH  /api/projects/:id/applications/:applicationId
-GET    /api/teammates
-GET    /api/notifications
-```
+| Метод и путь | Назначение |
+| --- | --- |
+| `POST /api/auth/signup`, `signin`, `refresh` | Регистрация, вход, обновление токена |
+| `GET`, `PATCH /api/profile/me` | Просмотр и редактирование профиля |
+| `PUT /api/profile/me/smart-skills` | Навыки (1–5), подтверждения и доступные часы |
+| `GET /api/dashboard` | Дашборд, рекомендации и статистика |
+| `GET`, `POST /api/projects` | Список проектов (с фильтрами) и создание с ролями |
+| `GET`, `PATCH /api/projects/:id` | Детали и редактирование проекта |
+| `POST /api/projects/invite/:code` | Вступление по коду проекта |
+| `POST /api/projects/:id/applications` | Отклик на проект |
+| `GET /api/roles/:id/candidates` | Рейтинг кандидатов на роль с объяснением |
+| `GET /api/projects/:id/team-variants` | 3 лучших варианта состава команды |
+| `POST /api/roles/:id/invites` | Приглашение или отклик на роль |
+| `POST /api/projects/:id/invites/bulk` | Массовое приглашение команды |
+| `POST /api/invites/:id/accept`, `decline` | Принятие или отклонение приглашения |
+| `POST /api/projects/:id/complete` | Завершение проекта и открытие peer review |
+| `POST /api/projects/:id/peer-reviews` | Оценка участников (4 критерия 1–5) |
+| `GET /api/users/:id/profile` | Профиль студента, навыки и трек-рекорд |
+| `GET /api/telegram/status` | Статус привязки Telegram |
+| `POST /api/telegram/link-code` | Генерация одноразового кода привязки |
+| `DELETE /api/telegram/link` | Отвязка Telegram от профиля |
+| `PATCH /api/telegram/preferences` | Включение/выключение уведомлений в Telegram |
+| `GET /api/teammates`, `GET /api/notifications` | Поиск тиммейтов и уведомления |
 
 ## Рекомендации проектов
 
@@ -159,11 +181,33 @@ GET    /api/notifications
 
 В интерфейсе совпавшие характеристики на карточке проекта выделяются активным цветом, а остальные остаются пассивными.
 
+## Сквозной демо-сценарий
+
+1. Автор создаёт проект с ролями, часами и требуемыми навыками.
+2. Открывает рейтинг кандидатов на роль и 3 варианта состава команды (без дублирования студентов).
+3. Студент привязывает Telegram в **Профиле** через одноразовую ссылку `/start <код>`.
+4. Автор отправляет приглашения — студент получает сообщение в Telegram с кнопками **«Принять» / «Отказаться»**.
+5. Студент принимает приглашение в чате; статус обновляется в БД, а автор получает уведомление в Telegram.
+6. После завершения проекта участники проводят peer review — подтверждённые навыки повышают рейтинг кандидата при повторном подборе.
+
+## Roadmap проекта
+
+**Сделано:**
+- Базовый MVP: JWT-авторизация, профили, проекты с фильтрами, отклики, realtime-чат, загрузка файлов.
+- Модуль Smart Team Builder: алгоритм оценки кандидатов с объяснениями, сборщик 3 вариантов команды, peer review и подтверждение навыков.
+- Модуль Telegram-бота: привязка к профилю, inline-кнопки приглашений, уведомления автора, команды `/projects`, `/invites`, `/on`, `/off`, напоминания о дедлайнах и непринятых приглашениях, журнал доставки с повтором при ошибке.
+
+**Планируется дальше:**
+- Кабинет куратора со сводкой по просроченным задачам и активности команд.
+- Импорт подтверждений навыков из GitHub-репозиториев.
+- Настраиваемые автором веса формулы подбора.
+
 ## Проверка перед защитой
 
 ```bash
+npm test
 npm run typecheck
 npm run build
 ```
 
-Обе команды должны проходить без ошибок.
+Все команды должны проходить без ошибок.

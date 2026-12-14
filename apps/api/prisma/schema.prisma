@@ -22,6 +22,12 @@ enum ApplicationStatus {
   WITHDRAWN
 }
 
+enum UserRole {
+  STUDENT
+  CURATOR
+  ADMIN
+}
+
 model User {
   id           String        @id @default(cuid())
   email        String        @unique
@@ -36,6 +42,7 @@ model User {
   avatarUrl    String?
   skills       String[]      @default([])
   rating       Float         @default(0)
+  role         UserRole      @default(STUDENT)
   avgPeerScore Float?
   telegramChatId               String?   @unique
   telegramUsername             String?
@@ -59,6 +66,7 @@ model User {
   authoredPeerReviews PeerReview[] @relation("PeerReviewAuthor")
   receivedPeerReviews PeerReview[] @relation("PeerReviewTarget")
   deadlineReminders   DeadlineReminder[]
+  telegramDeliveries  TelegramDeliveryLog[]
 }
 
 model Project {
@@ -296,5 +304,27 @@ model DeadlineReminder {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, userId, windowKey])
+  @@index([userId])
+}
+
+model TelegramDeliveryLog {
+  id          String    @id @default(cuid())
+  userId      String?
+  chatId      String
+  kind        String
+  referenceId String?
+  payload     String
+  optionsJson String?
+  status      String    @default("PENDING")
+  attempts    Int       @default(0)
+  lastError   String?
+  nextRetryAt DateTime?
+  sentAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, nextRetryAt])
+  @@index([kind, referenceId])
   @@index([userId])
 }

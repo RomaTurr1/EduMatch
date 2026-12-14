@@ -1,4 +1,5 @@
 import { prisma } from "../config/prisma.js";
+import { sendAndLogTelegramMessage, type DeliveryLogStore } from "./deliveryService.js";
 import type { TelegramApiClient } from "./types.js";
 
 export type DeadlineProjectTarget = {
@@ -106,7 +107,8 @@ export function createPrismaDeadlineStore(): DeadlineReminderStore {
 export async function processDeadlineReminders(
   client: TelegramApiClient,
   store: DeadlineReminderStore = createPrismaDeadlineStore(),
-  now: Date = new Date()
+  now: Date = new Date(),
+  deliveryStore?: DeliveryLogStore
 ): Promise<number> {
   const maxWindowMs = REMINDER_WINDOWS[REMINDER_WINDOWS.length - 1].maxMs;
   const projects = await store.findProjectsWithUpcomingDeadlines(now, maxWindowMs);
@@ -136,9 +138,25 @@ export async function processDeadlineReminders(
         `Дата дедлайна: ${dateStr} (осталось ~${hoursLeft} ч, ${matchedWindow.label}).`;
 
       try {
-        await client.sendMessage(recipient.telegramChatId, text);
-        await store.markReminderSent(project.projectId, recipient.userId, matchedWindow.key);
-        sentCount++;
+        const sent = deliveryStore
+          ? await sendAndLogTelegramMessage(
+              client,
+              {
+                userId: recipient.userId,
+                chatId: recipient.telegramChatId,
+                kind: "DEADLINE_REMINDER",
+                referenceId: project.projectId,
+                text
+              },
+              deliveryStore,
+              now
+            )
+          : await client.sendMessage(recipient.telegramChatId, text).then(() => true);
+
+        if (sent) {
+          await store.markReminderSent(project.projectId, recipient.userId, matchedWindow.key);
+          sentCount++;
+        }
       } catch (err) {
         console.error("Failed to send deadline reminder:", err);
       }

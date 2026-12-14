@@ -1,5 +1,6 @@
 import { prisma } from "../config/prisma.js";
 import { getTelegramClient } from "./client.js";
+import { sendAndLogTelegramMessage } from "./deliveryService.js";
 import type { TelegramApiClient } from "./types.js";
 
 export type InviteDecision = "accepted" | "declined";
@@ -223,17 +224,23 @@ export async function notifyCandidateAboutInvite(
     `Автор: ${ownerName}${deadlineLine}`;
 
   try {
-    await client.sendMessage(invite.user.telegramChatId, text, {
-      reply_markup: {
-        inline_keyboard: [
-          [
-            { text: "✅ Принять", callback_data: `invite:accept:${invite.id}` },
-            { text: "❌ Отказаться", callback_data: `invite:decline:${invite.id}` }
+    return await sendAndLogTelegramMessage(client, {
+      userId: invite.user.id,
+      chatId: invite.user.telegramChatId,
+      kind: "INVITE",
+      referenceId: invite.id,
+      text,
+      options: {
+        reply_markup: {
+          inline_keyboard: [
+            [
+              { text: "✅ Принять", callback_data: `invite:accept:${invite.id}` },
+              { text: "❌ Отказаться", callback_data: `invite:decline:${invite.id}` }
+            ]
           ]
-        ]
+        }
       }
     });
-    return true;
   } catch (err) {
     console.error("Failed to send Telegram invite notification:", err);
     return false;
@@ -257,6 +264,7 @@ export async function notifyOwnerAboutInviteResponse(
             include: {
               owner: {
                 select: {
+                  id: true,
                   telegramChatId: true,
                   telegramNotificationsEnabled: true
                 }
@@ -279,8 +287,13 @@ export async function notifyOwnerAboutInviteResponse(
       : `ℹ️ ${candidateName} отказался(лась) от приглашения на роль «${invite.role.title}» в проекте «${invite.role.project.title}».`;
 
   try {
-    await client.sendMessage(owner.telegramChatId, text);
-    return true;
+    return await sendAndLogTelegramMessage(client, {
+      userId: owner.id,
+      chatId: owner.telegramChatId,
+      kind: "INVITE_RESPONSE",
+      referenceId: invite.id,
+      text
+    });
   } catch (err) {
     console.error("Failed to notify owner in Telegram:", err);
     return false;

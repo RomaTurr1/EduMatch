@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { handleTelegramUpdate, type BotStore, type LinkedUser } from "./botHandlers.js";
 import { processDeadlineReminders, type DeadlineReminderStore } from "./deadlineReminders.js";
+import {
+  retryFailedDeliveries,
+  sendAndLogTelegramMessage,
+  type DeliveryLogRecord,
+  type DeliveryLogStore
+} from "./deliveryService.js";
+import { processUnansweredInviteReminders, type InviteReminderStore } from "./inviteReminders.js";
 import type { SendMessageOptions, TelegramApiClient } from "./types.js";
 
 function createMockClient() {
@@ -262,5 +269,138 @@ describe("Deadline reminders", () => {
     const secondRun = await processDeadlineReminders(client, deadlineStore, now);
     assert.equal(secondRun, 0);
     assert.equal(sent.length, 2);
+  });
+});
+
+describe("Delivery log and retry", () => {
+  it("logs failed delivery and retries it when Telegram recovers", async () => {
+    let shouldFail = true;
+    const sent: string[] = [];
+    const client: TelegramApiClient = {
+      async sendMessage(_chatId, text) {
+        if (shouldFail) throw new Error("Network timeout");
+        sent.push(text);
+      },
+      async editMessageText() {},
+      async answerCallbackQuery() {},
+      async getUpdates() {
+        return [];
+      }
+    };
+
+    const records: Array<DeliveryLogRecord & { nextRetryAt: Date | null; lastError: string | null }> = [];
+    const deliveryStore: DeliveryLogStore = {
+      async createLog(data) {
+        const rec = {
+          id: `log-${records.length + 1}`,
+          userId: data.userId ?? null,
+          chatId: data.chatId,
+          kind: data.kind,
+          referenceId: data.referenceId ?? null,
+          payload: data.payload,
+          optionsJson: data.optionsJson ?? null,
+          status: "PENDING",
+          attempts: 0,
+          nextRetryAt: null,
+          lastError: null
+        };
+        records.push(rec);
+        return rec;
+      },
+      async markSent(id, attempts) {
+        const rec = records.find((r) => r.id === id)!;
+        rec.status = "SENT";
+        rec.attempts = attempts;
+        rec.nextRetryAt = null;
+        rec.lastError = null;
+      },
+      async markFailed(id, attempts, lastError, nextRetryAt) {
+        const rec = records.find((r) => r.id === id)!;
+        rec.status = "FAILED";
+        rec.attempts = attempts;
+        rec.lastError = lastError;
+        rec.nextRetryAt = nextRetryAt;
+      },
+      async findRetryable(now) {
+        return records.filter(
+          (r) => r.status === "FAILED" && r.attempts < 3 && r.nextRetryAt && r.nextRetryAt <= now
+        );
+      }
+    };
+
+    const t0 = new Date("2026-12-14T10:00:00Z");
+    const firstOk = await sendAndLogTelegramMessage(
+      client,
+      { userId: "u1", chatId: "101", kind: "INVITE", referenceId: "inv-1", text: "Привет!" },
+      deliveryStore,
+      t0
+    );
+    assert.equal(firstOk, false);
+    assert.equal(records[0].status, "FAILED");
+    assert.equal(records[0].attempts, 1);
+
+    shouldFail = false;
+    const t1 = new Date("2026-12-14T10:06:00Z");
+    const retryRes = await retryFailedDeliveries(client, deliveryStore, t1);
+    assert.deepEqual(retryRes, { retried: 1, succeeded: 1 });
+    assert.equal(records[0].status, "SENT");
+    assert.equal(records[0].attempts, 2);
+    assert.deepEqual(sent, ["Привет!"]);
+  });
+});
+
+describe("Unanswered invite reminders", () => {
+  it("sends reminder with inline buttons once for stale pending invite", async () => {
+    const { client, sent } = createMockClient();
+    const sentLogs = new Set<string>();
+    const deliveryStore: DeliveryLogStore = {
+      async createLog(data) {
+        return {
+          id: "log-1",
+          userId: data.userId ?? null,
+          chatId: data.chatId,
+          kind: data.kind,
+          referenceId: data.referenceId ?? null,
+          payload: data.payload,
+          optionsJson: data.optionsJson ?? null,
+          status: "PENDING",
+          attempts: 0
+        };
+      },
+      async markSent() {
+        sentLogs.add("inv-stale");
+      },
+      async markFailed() {},
+      async findRetryable() {
+        return [];
+      }
+    };
+
+    const inviteReminderStore: InviteReminderStore = {
+      async findStalePendingInvites() {
+        return [
+          {
+            inviteId: "inv-stale",
+            userId: "u1",
+            telegramChatId: "101",
+            projectTitle: "AI Tutor",
+            roleTitle: "Backend",
+            hoursPerWeek: 12
+          }
+        ];
+      },
+      async wasInviteReminderSentRecently(inviteId) {
+        return sentLogs.has(inviteId);
+      }
+    };
+
+    const first = await processUnansweredInviteReminders(client, inviteReminderStore, deliveryStore);
+    assert.equal(first, 1);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].options?.reply_markup?.inline_keyboard[0][0].callback_data, "invite:accept:inv-stale");
+
+    const second = await processUnansweredInviteReminders(client, inviteReminderStore, deliveryStore);
+    assert.equal(second, 0);
+    assert.equal(sent.length, 1);
   });
 });
